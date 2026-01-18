@@ -11,9 +11,6 @@ const CACHE_KEY = 'weekendTrader_full_data';
 const THEME_KEY = 'weekendTrader_theme';
 
 const App: React.FC = () => {
-  const [apiKey, setApiKey] = useState<string>('');
-  const [hasKey, setHasKey] = useState<boolean>(false);
-  
   // Two-stage loading states
   const [loadingOverview, setLoadingOverview] = useState<boolean>(false);
   const [loadingDetails, setLoadingDetails] = useState<boolean>(false);
@@ -43,27 +40,27 @@ const App: React.FC = () => {
     }
   }, [darkMode]);
 
-  // Initial Data Load (Cache + Key Check)
+  // Initial Data Load
   useEffect(() => {
+    // 1. Try to load from cache first for instant UI
     const cached = localStorage.getItem(CACHE_KEY);
+    let hasCachedData = false;
+
     if (cached) {
       try {
         const parsed = JSON.parse(cached);
-        if (parsed.overview) setOverview(parsed.overview);
+        if (parsed.overview) {
+            setOverview(parsed.overview);
+            hasCachedData = true;
+        }
         if (parsed.details) setDetails(parsed.details);
       } catch (e) {
         localStorage.removeItem(CACHE_KEY);
       }
     }
 
-    if (process.env.API_KEY) {
-      setApiKey(process.env.API_KEY);
-      setHasKey(true);
-      // Auto-load if we don't have overview yet
-      if (!cached) {
-        startAnalysis(process.env.API_KEY);
-      }
-    }
+    // 2. Always fetch fresh data to update the view
+    startAnalysis();
   }, []);
 
   const saveToCache = (newOverview?: MarketOverview, newDetails?: MarketDetails) => {
@@ -77,13 +74,13 @@ const App: React.FC = () => {
     localStorage.setItem(CACHE_KEY, JSON.stringify(updated));
   };
 
-  const startAnalysis = async (key: string) => {
+  const startAnalysis = async () => {
     setError(null);
     setLoadingOverview(true);
     setLoadingDetails(true);
 
     // Stage 1: Fast Overview (Forecast + Futures + Fear/Greed)
-    fetchMarketOverview(key)
+    fetchMarketOverview()
       .then(ovData => {
         setOverview(ovData);
         saveToCache(ovData, undefined);
@@ -91,13 +88,13 @@ const App: React.FC = () => {
       })
       .catch(err => {
         console.error("Overview failed", err);
-        setError("Could not fetch market forecast. Please try again.");
+        setError("Unable to connect to market data. Please check your internet connection.");
         setLoadingOverview(false);
-        setLoadingDetails(false); // Stop details if overview fails
+        setLoadingDetails(false); 
       });
 
-    // Stage 2: Details (News + Earnings) - runs in parallel but we don't block UI on it
-    fetchMarketDetails(key)
+    // Stage 2: Details (News + Earnings) - runs in parallel
+    fetchMarketDetails()
       .then(detData => {
         setDetails(detData);
         saveToCache(undefined, detData);
@@ -105,55 +102,13 @@ const App: React.FC = () => {
       })
       .catch(err => {
         console.error("Details failed", err);
-        // We don't necessarily error out the whole app if just news fails
         setLoadingDetails(false);
       });
-  };
-
-  const handleKeySubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (apiKey.trim()) {
-      setHasKey(true);
-      startAnalysis(apiKey);
-    }
   };
 
   const toggleTheme = () => {
     setDarkMode(!darkMode);
   };
-
-  // Login Screen
-  if (!hasKey && !overview) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900 p-4 transition-colors">
-        <div className="w-full max-w-md bg-white dark:bg-slate-800 rounded-2xl shadow-xl p-8 border border-slate-100 dark:border-slate-700">
-          <div className="text-center mb-6">
-            <h1 className="text-3xl font-extrabold text-slate-800 dark:text-white tracking-tight">
-              Weekend<span className="text-blue-600 dark:text-blue-500">Trader</span>
-              <span className="text-green-600 dark:text-green-500">.io</span>
-            </h1>
-            <p className="text-slate-500 dark:text-slate-400 mt-2">Enter your Gemini API Key.</p>
-          </div>
-          <form onSubmit={handleKeySubmit} className="space-y-4">
-            <input
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="Paste API Key here..."
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 dark:text-white px-4 py-3 outline-none focus:border-blue-500 focus:ring-2"
-              required
-            />
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-blue-600 px-4 py-3 font-bold text-white hover:bg-blue-700 transition-colors shadow-lg"
-            >
-              Start Trading Weekend
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-20 transition-colors duration-300">
@@ -172,7 +127,7 @@ const App: React.FC = () => {
                   {darkMode ? '☀️' : '🌙'}
                </button>
               <button 
-                  onClick={() => startAnalysis(apiKey)} 
+                  onClick={() => startAnalysis()} 
                   disabled={loadingOverview}
                   className="rounded-md bg-slate-100 dark:bg-slate-800 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 disabled:opacity-50"
               >
@@ -189,7 +144,7 @@ const App: React.FC = () => {
         {error && (
             <div className="mb-8 rounded-lg bg-red-50 dark:bg-red-900/20 p-4 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 flex justify-between items-center">
                 <span>{error}</span>
-                <button onClick={() => startAnalysis(apiKey)} className="px-3 py-1 bg-red-100 dark:bg-red-800 rounded text-sm">Retry</button>
+                <button onClick={() => startAnalysis()} className="px-3 py-1 bg-red-100 dark:bg-red-800 rounded text-sm">Retry</button>
             </div>
         )}
 

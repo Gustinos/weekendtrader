@@ -1,6 +1,18 @@
 import { GoogleGenAI } from "@google/genai";
 import { MarketOverview, MarketDetails, Sentiment } from "../types";
 
+// Safe API Key retrieval for browser environments
+const getApiKey = () => {
+  // 1. Check if process.env exists (Node/Polyfill)
+  // @ts-ignore
+  if (typeof process !== 'undefined' && process.env?.API_KEY) {
+    // @ts-ignore
+    return process.env.API_KEY;
+  }
+  // 2. Fallback to the provided key directly
+  return "AIzaSyDiXwF8Osm7BNsjThLSKcHu426dwOQWT3s";
+};
+
 const SYSTEM_INSTRUCTION = `
 You are WeekendTrader, a friendly and simple financial analyst. 
 Use simple language. Avoid jargon.
@@ -23,7 +35,8 @@ const cleanJson = (text: string) => {
 };
 
 // 1. FAST: Forecast, Indices, Fear & Greed
-export const fetchMarketOverview = async (apiKey: string): Promise<MarketOverview> => {
+export const fetchMarketOverview = async (): Promise<MarketOverview> => {
+  const apiKey = getApiKey();
   const ai = new GoogleGenAI({ apiKey });
   const today = new Date().toDateString();
   
@@ -65,7 +78,7 @@ export const fetchMarketOverview = async (apiKey: string): Promise<MarketOvervie
 
   try {
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3-flash-preview',
       contents: prompt,
       config: {
         tools: [{ googleSearch: {} }],
@@ -97,7 +110,8 @@ export const fetchMarketOverview = async (apiKey: string): Promise<MarketOvervie
 };
 
 // 2. SLOW: News and Earnings
-export const fetchMarketDetails = async (apiKey: string): Promise<MarketDetails> => {
+export const fetchMarketDetails = async (): Promise<MarketDetails> => {
+  const apiKey = getApiKey();
   const ai = new GoogleGenAI({ apiKey });
   const today = new Date().toDateString();
 
@@ -121,7 +135,7 @@ export const fetchMarketDetails = async (apiKey: string): Promise<MarketDetails>
 
   try {
     const response = await ai.models.generateContent({
-      model: 'gemini-2.5-flash',
+      model: 'gemini-3-flash-preview',
       contents: prompt,
       config: {
         tools: [{ googleSearch: {} }],

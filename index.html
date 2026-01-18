@@ -6,6 +6,13 @@
     <title>WeekendTrader</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
+      // POLYFILL: Inject API Key for browser environment
+      window.process = {
+        env: {
+          API_KEY: "AIzaSyDiXwF8Osm7BNsjThLSKcHu426dwOQWT3s"
+        }
+      };
+
       tailwind.config = {
         darkMode: 'class',
         theme: {
