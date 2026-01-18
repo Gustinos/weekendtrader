@@ -42,7 +42,6 @@ const App: React.FC = () => {
 
   // Initial Data Load
   useEffect(() => {
-    // 1. Try to load from cache first for instant UI
     const cached = localStorage.getItem(CACHE_KEY);
     let hasCachedData = false;
 
@@ -59,7 +58,6 @@ const App: React.FC = () => {
       }
     }
 
-    // 2. Always fetch fresh data to update the view
     startAnalysis();
   }, []);
 
@@ -79,7 +77,7 @@ const App: React.FC = () => {
     setLoadingOverview(true);
     setLoadingDetails(true);
 
-    // Stage 1: Fast Overview (Forecast + Futures + Fear/Greed)
+    // Stage 1: Fast Overview
     fetchMarketOverview()
       .then(ovData => {
         setOverview(ovData);
@@ -88,12 +86,14 @@ const App: React.FC = () => {
       })
       .catch(err => {
         console.error("Overview failed", err);
-        setError("Unable to connect to market data. Please check your internet connection.");
+        // Show the actual error message if available
+        const msg = err instanceof Error ? err.message : "Unknown error occurred";
+        setError(`Connection Error: ${msg}. Please check API Key or try again.`);
         setLoadingOverview(false);
         setLoadingDetails(false); 
       });
 
-    // Stage 2: Details (News + Earnings) - runs in parallel
+    // Stage 2: Details
     fetchMarketDetails()
       .then(detData => {
         setDetails(detData);
@@ -142,9 +142,9 @@ const App: React.FC = () => {
         
         {/* Error Message */}
         {error && (
-            <div className="mb-8 rounded-lg bg-red-50 dark:bg-red-900/20 p-4 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 flex justify-between items-center">
-                <span>{error}</span>
-                <button onClick={() => startAnalysis()} className="px-3 py-1 bg-red-100 dark:bg-red-800 rounded text-sm">Retry</button>
+            <div className="mb-8 rounded-lg bg-red-50 dark:bg-red-900/20 p-4 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900 flex flex-col md:flex-row justify-between items-center gap-4">
+                <span className="text-sm font-mono break-all">{error}</span>
+                <button onClick={() => startAnalysis()} className="px-4 py-2 bg-red-100 dark:bg-red-800 rounded text-sm font-bold whitespace-nowrap">Retry Now</button>
             </div>
         )}
 
